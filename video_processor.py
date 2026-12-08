@@ -38,14 +38,28 @@ class Video:
             print(f"Time: {timeRemaining/3600} hours, percentage done: {percentage}%") #3600=1h
             self.prevTime = currTime
 
-    def getMovement(self):
-        while(True):
-            ret,frame = self.cam.read()
-            if ret:
-                grayscaleImg = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
-                resized_image = cv2.resize(grayscaleImg, (512, 256))
-                pyramids.getMovementVector(resized_image)
-            self.currentframe += 1
+    def getSoundWave(self):
+        movements = []
+        self.baseVector = self.getNextFrameMovement()
+        while(self.currentframe < self.frameCount):
+            relMovement = self.getRelMovement(self.getNextFrameMovement())
+            movements.append(relMovement)
             self.showProgress()
         cam.release()
-        cv2.destroyAllWindows()
+
+    def getRelMovement(self, movementVector):
+        relVector = movementVector - self.baseVector
+        return relVector
+
+    def getNextFrameMovement(self):
+        ret,frame = self.cam.read()
+        if ret:
+            movement = self.getMovement(frame)
+        self.currentframe += 1
+        return movement
+
+    def getMovement(self, frame):
+        grayscaleImg = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
+        cropped_image = grayscaleImg[:256,:512]
+        return pyramids.getMovementVector(cropped_image)
+
